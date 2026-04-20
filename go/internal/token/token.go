@@ -228,11 +228,13 @@ func (m *Manager) refreshLoop() {
 	}
 }
 
-// StopRefresh stops the background refresh goroutine.
+// StopRefresh signals the background refresh goroutine to stop by closing the channel.
 func StopRefresh() {
 	select {
-	case globalManager.stopRefresh <- struct{}{}:
+	case <-globalManager.stopRefresh:
+		// Already closed
 	default:
+		close(globalManager.stopRefresh)
 	}
 }
 

@@ -94,16 +94,6 @@ func parseFlag(args []string, long, short string, defaultVal string) string {
 	return defaultVal
 }
 
-// hasFlag checks if a boolean flag is present.
-func hasFlag(args []string, name string) bool {
-	for _, a := range args {
-		if a == "--"+name || a == "--no-"+name {
-			return true
-		}
-	}
-	return false
-}
-
 // flagEnabled returns true unless --no-<name> is in args.
 func flagEnabled(args []string, name string) bool {
 	for _, a := range args {
@@ -136,8 +126,6 @@ func runStart(args []string) {
 	verbose := flagPresent(args, "verbose")
 	rateLimit := flagEnabled(args, "rate-limit")
 	autoTruncate := flagEnabled(args, "auto-truncate")
-
-	_ = hasFlag // used implicitly via flagPresent/flagEnabled helpers
 
 	port, err := strconv.Atoi(portStr)
 	if err != nil || port <= 0 {

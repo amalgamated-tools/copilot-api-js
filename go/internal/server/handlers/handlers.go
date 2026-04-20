@@ -93,14 +93,12 @@ func proxyUpstream(w http.ResponseWriter, r *http.Request, cfg proxyConfig) {
 	}
 
 	// Set max_tokens to model limit if not set (for OpenAI endpoints)
-	if streaming || !streaming {
-		if _, hasMax := payload["max_tokens"]; !hasMax {
-			if modelID, ok := payload["model"].(string); ok {
-				idx := state.GetModelIndex()
-				if m, ok := idx[modelID]; ok && m.Capabilities != nil && m.Capabilities.Limits != nil && m.Capabilities.Limits.MaxOutputTokens != nil {
-					payload["max_tokens"] = *m.Capabilities.Limits.MaxOutputTokens
-					bodyBytes, _ = json.Marshal(payload)
-				}
+	if _, hasMax := payload["max_tokens"]; !hasMax {
+		if modelID, ok := payload["model"].(string); ok {
+			idx := state.GetModelIndex()
+			if m, ok := idx[modelID]; ok && m.Capabilities != nil && m.Capabilities.Limits != nil && m.Capabilities.Limits.MaxOutputTokens != nil {
+				payload["max_tokens"] = *m.Capabilities.Limits.MaxOutputTokens
+				bodyBytes, _ = json.Marshal(payload)
 			}
 		}
 	}

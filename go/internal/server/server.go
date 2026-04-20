@@ -12,6 +12,7 @@ import (
 	"github.com/gorilla/mux"
 
 	"github.com/amalgamated-tools/copilot-api-go/internal/server/handlers"
+	"github.com/amalgamated-tools/copilot-api-go/internal/token"
 )
 
 // Options configures the HTTP server.
@@ -153,13 +154,17 @@ func corsMiddleware(next http.Handler) http.Handler {
 // ensureTokenMiddleware proactively refreshes the Copilot token before requests.
 func ensureTokenMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Skip token check for non-API paths
+		// Skip token check for paths that don't need a valid Copilot token
 		path := r.URL.Path
 		if path == "/" || path == "/health" || path == "/favicon.ico" {
 			next.ServeHTTP(w, r)
 			return
 		}
-		// Token refresh is best-effort; don't block the request on failure
+		// Best-effort token refresh; do not block the request on failure
+		if err := token.EnsureValidCopilotToken(); err != nil {
+			// Log but continue — the handler will return an appropriate error if token is missing
+			log.Printf("token refresh warning: %v", err)
+		}
 		next.ServeHTTP(w, r)
 	})
 }
