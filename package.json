@@ -87,7 +87,7 @@
     "yaml": "^2.8.3"
   },
   "devDependencies": {
-    "@anthropic-ai/sdk": "^0.80.0",
+    "@anthropic-ai/sdk": "^0.81.0",
     "@echristian/eslint-config": "^0.0.54",
     "@playwright/test": "^1.58.2",
     "@types/bun": "^1.3.11",
