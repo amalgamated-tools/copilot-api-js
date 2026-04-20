@@ -87,8 +87,9 @@ func fetchCopilotToken() (*copilotTokenResponse, error) {
 
 // Manager handles GitHub and Copilot token lifecycle.
 type Manager struct {
-	mu           sync.Mutex
-	stopRefresh  chan struct{}
+	mu          sync.Mutex
+	stopRefresh chan struct{}
+	stopOnce    sync.Once
 }
 
 var globalManager = &Manager{
@@ -230,12 +231,9 @@ func (m *Manager) refreshLoop() {
 
 // StopRefresh signals the background refresh goroutine to stop by closing the channel.
 func StopRefresh() {
-	select {
-	case <-globalManager.stopRefresh:
-		// Already closed
-	default:
+	globalManager.stopOnce.Do(func() {
 		close(globalManager.stopRefresh)
-	}
+	})
 }
 
 // CopilotUsage represents quota information.

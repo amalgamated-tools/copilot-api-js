@@ -68,7 +68,7 @@ Commands:
 
 start options:
   --port, -p <n>          Port to listen on (default: 4141)
-  --host, -H <addr>       Host to bind to (default: all interfaces)
+  --host, -H <addr>       Host to bind to (default: 127.0.0.1)
   --account-type, -a      Account type: individual|business|enterprise (default: individual)
   --github-token, -g <t>  Provide GitHub token directly
   --no-rate-limit         Disable adaptive rate limiting
@@ -78,17 +78,18 @@ start options:
 
 // parseFlag finds --flag or -f value in args and returns it.
 func parseFlag(args []string, long, short string, defaultVal string) string {
+	longPrefix := "--" + long + "="
+	shortPrefix := "-" + short + "="
+
 	for i, a := range args {
 		if (a == "--"+long || a == "-"+short) && i+1 < len(args) {
 			return args[i+1]
 		}
-		if a == "--"+long+"=" || a == "-"+short+"=" {
-			return a[len(a):]
+		if len(a) > len(longPrefix) && a[:len(longPrefix)] == longPrefix {
+			return a[len(longPrefix):]
 		}
-		// --flag=value
-		prefix := "--" + long + "="
-		if len(a) > len(prefix) && a[:len(prefix)] == prefix {
-			return a[len(prefix):]
+		if len(a) > len(shortPrefix) && a[:len(shortPrefix)] == shortPrefix {
+			return a[len(shortPrefix):]
 		}
 	}
 	return defaultVal
@@ -120,7 +121,7 @@ func flagPresent(args []string, name string) bool {
 
 func runStart(args []string) {
 	portStr := parseFlag(args, "port", "p", "4141")
-	host := parseFlag(args, "host", "H", "")
+	host := parseFlag(args, "host", "H", "127.0.0.1")
 	accountTypeStr := parseFlag(args, "account-type", "a", "individual")
 	githubToken := parseFlag(args, "github-token", "g", "")
 	verbose := flagPresent(args, "verbose")
@@ -175,14 +176,10 @@ func runStart(args []string) {
 	if rateLimit {
 		rlCfg := ratelimit.Config{
 			BaseRetryIntervalSeconds:        10,
-			RequestIntervalSeconds:          10,
-			RecoveryTimeoutMinutes:          10,
 			ConsecutiveSuccessesForRecovery: 5,
 		}
 		if cfg.RateLimiter != nil {
 			rlCfg.BaseRetryIntervalSeconds = cfg.RateLimiter.RetryInterval
-			rlCfg.RequestIntervalSeconds = cfg.RateLimiter.RequestInterval
-			rlCfg.RecoveryTimeoutMinutes = cfg.RateLimiter.RecoveryTimeout
 			if cfg.RateLimiter.ConsecutiveSuccesses > 0 {
 				rlCfg.ConsecutiveSuccessesForRecovery = cfg.RateLimiter.ConsecutiveSuccesses
 			}

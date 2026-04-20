@@ -10,6 +10,7 @@ import (
 	"log"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/amalgamated-tools/copilot-api-go/internal/copilot"
@@ -191,6 +192,10 @@ func forwardSSE(w http.ResponseWriter, r *http.Request, resp *http.Response) {
 		if line == "" {
 			flusher.Flush()
 		}
+	}
+
+	if err := scanner.Err(); err != nil {
+		log.Printf("error forwarding SSE stream: %v", err)
 	}
 
 	// Ensure we flush at the end
@@ -478,6 +483,34 @@ func EventLoggingBatch(w http.ResponseWriter, r *http.Request) {
 // Status
 // ============================================================================
 
+var (
+	quotaMu        sync.Mutex
+	cachedQuota    interface{}
+	quotaFetchedAt time.Time
+	quotaCacheTTL  = 60 * time.Second
+)
+
+func getQuota() interface{} {
+	quotaMu.Lock()
+	defer quotaMu.Unlock()
+	if cachedQuota != nil && time.Since(quotaFetchedAt) < quotaCacheTTL {
+		return cachedQuota
+	}
+	usage, err := token.GetCopilotUsage()
+	if err != nil {
+		return cachedQuota // return stale value on error
+	}
+	cachedQuota = map[string]interface{}{
+		"plan":                usage.CopilotPlan,
+		"resetDate":           usage.QuotaResetDate,
+		"chat":                usage.QuotaSnapshots.Chat,
+		"completions":         usage.QuotaSnapshots.Completions,
+		"premiumInteractions": usage.QuotaSnapshots.PremiumInteractions,
+	}
+	quotaFetchedAt = time.Now()
+	return cachedQuota
+}
+
 // Status handles GET /api/status.
 func Status(w http.ResponseWriter, r *http.Request) {
 	now := time.Now().UnixMilli()
@@ -528,17 +561,8 @@ func Status(w http.ResponseWriter, r *http.Request) {
 		rateLimiter = map[string]interface{}{"enabled": false}
 	}
 
-	// Quota (non-blocking)
-	var quota interface{}
-	if usage, err := token.GetCopilotUsage(); err == nil {
-		quota = map[string]interface{}{
-			"plan":      usage.CopilotPlan,
-			"resetDate": usage.QuotaResetDate,
-			"chat":      usage.QuotaSnapshots.Chat,
-			"completions": usage.QuotaSnapshots.Completions,
-			"premiumInteractions": usage.QuotaSnapshots.PremiumInteractions,
-		}
-	}
+	// Quota (cached with TTL to avoid live API calls on every request)
+	quota := getQuota()
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{

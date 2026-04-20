@@ -19,8 +19,6 @@ type RewriteRule struct {
 // RateLimiterConfig holds adaptive rate limiter settings.
 type RateLimiterConfig struct {
 	RetryInterval        float64 `yaml:"retry_interval"`
-	RequestInterval      float64 `yaml:"request_interval"`
-	RecoveryTimeout      float64 `yaml:"recovery_timeout"`
 	ConsecutiveSuccesses int     `yaml:"consecutive_successes"`
 }
 

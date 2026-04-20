@@ -42,7 +42,6 @@ type Store struct {
 	mu      sync.RWMutex
 	entries []*Entry
 	maxSize int
-	idSeq   int
 }
 
 var globalStore = &Store{maxSize: 200}
@@ -63,7 +62,6 @@ func (s *Store) SetMaxSize(n int) {
 func (s *Store) Add(e *Entry) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.idSeq++
 	s.entries = append(s.entries, e)
 	if s.maxSize > 0 && len(s.entries) > s.maxSize {
 		s.entries = s.entries[len(s.entries)-s.maxSize:]

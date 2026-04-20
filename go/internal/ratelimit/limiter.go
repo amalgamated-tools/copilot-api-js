@@ -17,9 +17,7 @@ const (
 
 // Config holds rate limiter parameters.
 type Config struct {
-	BaseRetryIntervalSeconds       float64
-	RequestIntervalSeconds         float64
-	RecoveryTimeoutMinutes         float64
+	BaseRetryIntervalSeconds        float64
 	ConsecutiveSuccessesForRecovery int
 }
 
@@ -116,10 +114,18 @@ func (l *Limiter) GetStatus() Status {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
+	retryAfterSeconds := 0.0
+	if !l.retryAfter.IsZero() {
+		remaining := l.retryAfter.Sub(time.Now()).Seconds()
+		if remaining > 0 {
+			retryAfterSeconds = remaining
+		}
+	}
+
 	s := Status{
 		Mode:                 l.mode,
 		ConsecutiveSuccesses: l.consecutiveSuccesses,
-		RetryAfterSeconds:    l.config.BaseRetryIntervalSeconds,
+		RetryAfterSeconds:    retryAfterSeconds,
 	}
 	if l.lastRateLimitedAt != nil {
 		ts := l.lastRateLimitedAt.UnixMilli()
